@@ -1,0 +1,77 @@
+use macroquad::prelude::*;
+
+const NUM_NODES: usize = 50;
+const NODE_SIZE: f32 = 3.0;
+const CONNECTION_DISTANCE: f32 = 120.0;
+const MOVE_SPEED: f32 = 0.8;
+
+struct Node {
+    pos: Vec2,
+    vel: Vec2,
+}
+
+#[macroquad::main("Node Network")]
+async fn main() {
+    // macroquad RNG
+    let mut rng = rand::gen_range;
+
+    // Create nodes
+    let mut nodes: Vec<Node> = (0..NUM_NODES)
+        .map(|_| Node {
+            pos: vec2(
+                rng(-300.0, 300.0),
+                rng(-200.0, 200.0),
+            ),
+            vel: vec2(
+                rng(-MOVE_SPEED, MOVE_SPEED),
+                rng(-MOVE_SPEED, MOVE_SPEED),
+            ),
+        })
+        .collect();
+
+    loop {
+        clear_background(BLACK);
+
+        // Draw connections
+        for i in 0..nodes.len() {
+            for j in (i + 1)..nodes.len() {
+                let p1 = nodes[i].pos;
+                let p2 = nodes[j].pos;
+                let distance = p1.distance(p2);
+
+                if distance < CONNECTION_DISTANCE {
+                    let opacity = 1.0 - (distance / CONNECTION_DISTANCE);
+                    let gray = opacity;
+
+                    draw_line(
+                        p1.x,
+                        p1.y,
+                        p2.x,
+                        p2.y,
+                        1.0,
+                        Color::new(gray, gray, gray, opacity),
+                    );
+                }
+            }
+        }
+
+        // Move nodes
+        for node in &mut nodes {
+            node.pos += node.vel;
+
+            let half_w = screen_width() / 2.0;
+            let half_h = screen_height() / 2.0;
+
+            if node.pos.x < -half_w || node.pos.x > half_w {
+                node.vel.x *= -1.0;
+            }
+            if node.pos.y < -half_h || node.pos.y > half_h {
+                node.vel.y *= -1.0;
+            }
+
+            draw_circle(node.pos.x, node.pos.y, NODE_SIZE, Color::new(0.0, 1.0, 1.0, 1.0));
+        }
+
+        next_frame().await;
+    }
+}
